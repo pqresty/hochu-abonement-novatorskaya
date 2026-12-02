@@ -52,7 +52,7 @@ body = re.sub(
 svg_by_placeholder = {}
 def externalize_svg(match):
     svg = match[0]
-    if len(svg) < 1000:
+    if len(svg) < 250:
         return svg
     placeholder = f'novatorskaya-svg-{len(svg_by_placeholder)}'
     svg_by_placeholder[placeholder] = svg

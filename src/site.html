@@ -556,6 +556,12 @@ table.b-t{width:100%;border-collapse:collapse;font-size:16px;min-width:360px}
 .b-packrow input:checked+span{background:var(--text);color:var(--bg)}
 .b-packrow input:checked+span i{color:inherit;opacity:.75}
 .b-packrow input:focus-visible+span{outline:2px solid var(--focus);outline-offset:2px}
+.b-packrow .b-packor{grid-column:1/-1;margin:0;color:var(--muted);font-size:13px;line-height:1.35}
+.b-packrow .b-packreformer{grid-column:1/-1}
+.b-packrow .b-packreformer span{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:3px 12px;align-items:center}
+.b-packrow .b-packreformer b{font:500 16px/1.25 Onest,system-ui,sans-serif;text-wrap:pretty}
+.b-packrow .b-packreformer i{grid-column:1;white-space:normal;font-size:13px;line-height:1.35}
+.b-packrow .b-packreformer strong{grid-area:1/2/3/3;font-size:15px;font-weight:500;white-space:nowrap}
 .b-offer[hidden]{display:none}
 @media (max-width:960px){
   .b-promise{grid-template-columns:1fr}
@@ -2381,11 +2387,16 @@ html.b-lock,html.b-lock body{overflow:hidden}
     <p class="b-picknote" id="bpicknote" hidden></p>
     <input type="hidden" id="bofferi" value="Пробное занятие">
       <fieldset class="b-pack" id="bpack" hidden>
-        <legend>Сколько пробных занятий</legend>
+        <legend>Выберите количество пробных занятий в группе</legend>
         <div class="b-packrow">
-          <label><input type="radio" name="pack" value="1"><span><b>1</b><i>1 000 ₽</i></span></label>
-          <label><input type="radio" name="pack" value="2"><span><b>2</b><i>2 000 ₽</i></span></label>
-          <label><input type="radio" name="pack" value="3"><span><b>3</b><i>3 000 ₽</i></span></label>
+          <label><input type="radio" name="pack" value="1" aria-label="1 групповое пробное, 1 000 рублей"><span><b>1</b><i>1 000 ₽</i></span></label>
+          <label><input type="radio" name="pack" value="2" aria-label="2 групповых пробных, 2 000 рублей"><span><b>2</b><i>2 000 ₽</i></span></label>
+          <label><input type="radio" name="pack" value="3" aria-label="3 групповых пробных, 3 000 рублей"><span><b>3</b><i>3 000 ₽</i></span></label>
+          <p class="b-packor" aria-hidden="true">или</p>
+          <label class="b-packreformer">
+            <input type="radio" name="pack" value="reformer">
+            <span><b>Индивидуальное пробное занятие на реформере</b><i>55 минут</i><strong>4 000 ₽</strong></span>
+          </label>
         </div>
       </fieldset>
       <label class="b-field b-dirsel" id="bdirf" hidden><span>Направление</span><select name="dir" id="bdir"><option value="Пилатес на реформере">Пилатес на реформере</option><option value="Пилатес мат">Пилатес мат</option><option value="Здоровая спина">Здоровая спина</option><option value="Стретчинг">Стретчинг</option><option value="Хатха-йога">Хатха-йога</option><option value="Ягодицы + пресс">Ягодицы + пресс</option><option value="Силовая на всё тело">Силовая на всё тело</option><option value="TRX">TRX</option></select></label>
@@ -2874,6 +2885,7 @@ html.b-lock,html.b-lock body{overflow:hidden}
     var pack=document.getElementById('bpack'), lead=document.getElementById('blead');
     var radios=pack?[].slice.call(pack.querySelectorAll('input[name="pack"]')):[];
     var PACK={'1':'1 пробное занятие, 1 000 ₽','2':'2 пробных занятия, 2 000 ₽','3':'3 пробных занятия, 3 000 ₽'};
+    var REFORMER='Пробное занятие на реформере, 4 000 ₽';
     var TF_FIELD='chto_vybrali'; /* имя скрытого поля в форме Тильды */
     function showOffer(v){ if(offerV)offerV.textContent=v; if(offerI)offerI.value=v;
       var th=document.querySelector('#btf input[name="'+TF_FIELD+'"]'); if(th) th.value=v; }
@@ -2883,18 +2895,32 @@ html.b-lock,html.b-lock body{overflow:hidden}
     /* заявка из «Что мы можем предложить»: «2 пробных: Стретчинг и Хатха-йога»; число можно поменять плитками, направления остаются пожеланием */
     var pickNote=document.getElementById('bpicknote'), pickDirs=null;
     function pickText(n,d){ return n==='1'?'1 пробное: '+d.replace(' и ',' или '):n+' пробных: '+d; }
+    function selectTrial(option){
+      var reformer=option==='reformer';
+      var personalized=pickDirs&&!reformer;
+      var offer=reformer?REFORMER:(personalized?pickText(option,pickDirs):PACK[option]);
+      showOffer(offer);
+      if(offerBox) offerBox.hidden=!personalized;
+      if(pickNote&&pickDirs) pickNote.hidden=reformer;
+      if(lead) lead.textContent=personalized?'Мы свяжемся с вами и подберём удобное время.':leadFor(offer,false);
+    }
     function setOffer(v,dir,pick){
       v=v||'Пробное занятие';
       var pm=pick?v.match(/^(\d)\s*пробн[а-яё]*:\s*(.+)$/i):null; pickDirs=pm?pm[2]:null;
-      var trial=!dir&&/пробн/i.test(v)&&!/реформер/i.test(v), num=pm?pm[1]:(v.match(/(\d)\s*пробн/)||[])[1];
-      if(pack) pack.hidden=!trial; if(dirF) dirF.hidden=!dir; if(offerBox) offerBox.hidden=(trial&&!pm)||dir;
+      var trial=!dir&&/пробн/i.test(v), num=pm?pm[1]:(v.match(/(\d)\s*пробн/)||[])[1];
+      var option=trial&&/реформер/i.test(v)&&!pm?'reformer':(PACK[num]?num:'1');
+      if(pack) pack.hidden=!trial; if(dirF) dirF.hidden=!dir; if(offerBox) offerBox.hidden=dir;
       if(pickNote){ pickNote.hidden=!pick; pickNote.textContent=pm?'Администратор свяжется и уточнит запрос: направления и количество занятий можно будет поменять.':'Администратор свяжется и уточнит запрос: время и формат можно будет поменять.'; }
-      radios.forEach(function(r){ r.checked=(r.value===num); });
+      radios.forEach(function(r){ r.checked=trial&&r.value===option; });
       if(dir&&dirS) dirS.value=v;
-      showOffer(pm?pickText(num,pickDirs):(trial&&num?PACK[num]:v));
-      if(lead) lead.textContent=pm?'Мы свяжемся с вами и подберём удобное время.':leadFor(v,dir);
+      if(trial){
+        selectTrial(option);
+      }else{
+        showOffer(v);
+        if(lead) lead.textContent=leadFor(v,dir);
+      }
     }
-    radios.forEach(function(r){ r.addEventListener('change',function(){ if(r.checked) showOffer(pickDirs?pickText(r.value,pickDirs):PACK[r.value]); }); });
+    radios.forEach(function(r){ r.addEventListener('change',function(){ if(r.checked) selectTrial(r.value); }); });
     if(dirS) dirS.addEventListener('change',function(){ showOffer(dirS.value); if(lead) lead.textContent=leadFor(dirS.value,true); });
     document.addEventListener('click',function(e){
       var b=e.target.closest?e.target.closest('[data-open-sheet]'):null; if(!b) return;
