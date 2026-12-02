@@ -660,6 +660,10 @@ table.b-t{width:100%;border-collapse:collapse;font-size:16px;min-width:360px}
 @keyframes bOrv{from{-webkit-mask-size:0% 0%;mask-size:0% 0%}to{-webkit-mask-size:190% 190%;mask-size:190% 190%}}
 .b-gi--zal .b-gbox{border-radius:30px;-webkit-mask-position:50% 50%;mask-position:50% 50%;transition:-webkit-mask-size 1.2s var(--breath),mask-size 1.2s var(--breath)}
 @media (hover:hover){ .b-gi--zal:hover .b-gbox{-webkit-mask-size:175% 175%;mask-size:175% 175%} }
+@media (min-width:761px){
+  .b-live .b-gal > .b-rv.is-in{animation-duration:.45s;animation-delay:calc(var(--i,0) * .03s)}
+  .b-gal .b-gi--zal .b-gbox{transition-duration:.32s}
+}
 /* 7. тиснение «О» на песке */
 .b-emb{position:relative;overflow:clip}
 .b-emb>*{position:relative;z-index:1}
